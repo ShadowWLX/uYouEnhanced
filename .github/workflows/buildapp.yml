@@ -246,7 +246,16 @@ jobs:
       - name: Prepare YouTube iPA
         id: prepare_youtube
         run: |
-          wget "$YOUTUBE_URL" --quiet -O main/YouTube.ipa
+          if [ -z "$YOUTUBE_URL" ]; then
+            echo "::error::The decrypted YouTube IPA URL is empty."
+            exit 1
+          fi
+          curl --fail --location --show-error --retry 3 --retry-delay 2 --retry-connrefused \
+            --output main/YouTube.ipa "$YOUTUBE_URL"
+          if ! unzip -tq main/YouTube.ipa >/dev/null; then
+            echo "::error::The downloaded file is not a valid IPA archive. Check the decrypted YouTube IPA URL."
+            exit 1
+          fi
           cd main
           mv YouTube.ipa YouTube.zip
           unzip -q YouTube.zip
